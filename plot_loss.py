@@ -17,7 +17,9 @@ RUNS = {  # folder in runs/: (label, colour)
     "1-layer-1-head": ("1 layer, 1 head", "#f47230"),
     "1-layer-4-heads": ("1 layer, 4 heads", "#00b894"),
     "gpt": ("4 layers, 4 heads", "#f2a600"),
+    "gpt-gpu": ("6 layers, 6 heads", "#ee7fac"),
 }
+LABEL_SHIFT = {"gpt-gpu": 9, "1-layer-1-head": 2, "gpt": -5}  # stop overlaps
 INK, MUTED, SURFACE = "#0b0b0b", "#52514e", "#fcfcfb"
 
 fig, ax = plt.subplots(figsize=(8, 4.5), facecolor=SURFACE)
@@ -29,7 +31,7 @@ for folder, (label, colour) in RUNS.items():
     history = json.loads(path.read_text())["history"][1:]  # skip the untrained model
     steps, losses = [h["step"] for h in history], [h["val"] for h in history]
     ax.plot(steps, losses, color=colour, linewidth=2, label=label)
-    ax.annotate(f"{losses[-1]:.2f}", (steps[-1], losses[-1]), xytext=(6, 5 if folder == "1-layer-1-head" else 0),
+    ax.annotate(f"{losses[-1]:.2f}", (steps[-1], losses[-1]), xytext=(6, LABEL_SHIFT.get(folder, 0)),
                 textcoords="offset points", va="center", color=INK, fontsize=10)
 
 ax.set_title("Validation loss while training", loc="left", color=INK, fontsize=13, weight="bold")

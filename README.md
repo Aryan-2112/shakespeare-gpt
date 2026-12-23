@@ -2,7 +2,7 @@
 
 A small GPT written from scratch in PyTorch. It reads 1 MB of Shakespeare one character at a time and learns to write more of it. Attention, multiple heads, transformer blocks, training and sampling are all written out in plain code, with no `nn.Transformer` or Hugging Face.
 
-The trained model (816,512 parameters) is included, so you can try it straight after cloning.
+The best model (10.8M parameters) reaches a validation loss of **1.470** after training on a Colab GPU. A smaller trained model (816,512 parameters) is included, so you can try it straight after cloning.
 
 ```
 $ python generate.py --prompt "ROMEO:" --seed 1
@@ -22,7 +22,7 @@ It has picked up the play format, character names, line lengths and most spellin
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/shakespeare-gpt.git
+git clone https://github.com/Aryan-2112/shakespeare-gpt.git
 cd shakespeare-gpt
 pip install -r requirements.txt
 
@@ -31,7 +31,7 @@ python train.py --preset cpu              # train it yourself (15 min on 2 CPU c
 python -m pytest -q                       # run the tests
 ```
 
-To train the bigger model on a free GPU, [open the notebook in Colab](https://colab.research.google.com/github/YOUR_USERNAME/shakespeare-gpt/blob/main/notebooks/train_on_colab.ipynb).
+To train the bigger model on a Colab GPU (about 40 minutes), [open the notebook in Colab](https://colab.research.google.com/github/Aryan-2112/shakespeare-gpt/blob/main/notebooks/train_on_colab.ipynb).
 
 ## Results
 
@@ -42,17 +42,21 @@ I started with a bigram model and added one idea at a time. Each model was train
 | Bigram (sees one character) | 4,225 | 2.484 |
 | 1 layer, 1 attention head | 222,848 | 1.643 |
 | 1 layer, 4 attention heads | 222,848 | 1.600 |
-| **4 layers, 4 attention heads** | **816,512** | **1.541** |
+| 4 layers, 4 attention heads (included) | 816,512 | 1.541 |
+| **6 layers, 6 attention heads (Colab GPU)** | **10,763,904** | **1.470** |
 
-![Validation loss for the four models](assets/loss_curve.png)
+![Validation loss for the five models](assets/loss_curve.png)
 
-- **Context matters most.** Letting the model look back 128 characters cuts the loss from 2.48 to 1.64.
+- **Attention made the biggest difference.** Going from the bigram to one transformer layer that looks back 128 characters cut the loss from 2.48 to 1.64.
 - **Splitting one head into four helped at no extra size.** The parameter count is identical.
-- **Depth helped, but overfitting follows.** The 4-layer model ends with a training loss of 1.19 against 1.54 on validation. `train.py` therefore keeps the best checkpoint rather than the last.
+- **The biggest model scored best, then overfitted.** It reached 1.470 at step 1,750. By step 5,000 its training loss had fallen to 0.66 while its validation loss had risen to 1.67, so it was memorising the text. `train.py` therefore keeps the best checkpoint rather than the last.
+- **The GPU model changes several things at once.** It also has wider layers, 256 characters of context, dropout and a larger batch, so its gain is not from depth alone.
 
 Each row is a single run with one random seed, so small gaps could shift between runs. The settings and full history are in `runs/*/log.json`.
 
 ## How it works
+
+The sizes below are for the included 4-layer model.
 
 1. **Tokenizer** (`tokenizer.py`): each of the 65 distinct characters becomes a number.
 2. **Embeddings**: each character and each position gets a learned 128-number vector, and the two are added.
